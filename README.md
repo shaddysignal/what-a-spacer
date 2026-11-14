@@ -1,7 +1,27 @@
 Building
 ---------------
 
-1. Follow godot editor build [here](https://godotsteam.com/howto/multiplayer_peer/). Use msvc as build tool if on windows.
-2. Install rust and build `./rust`. (If platform windows, should change `./godot/Spacers.gdextension`. `windows.*.x86_64` lines should point to new `spacers.dll`)
-3. Run custom godot editor, load project from `./godot`, reload. Should be possible to run
-4. Run steam, so project can run without problem
+Requirements: [Godot](https://godotengine.org/download) 4.7.2 or newer (stock editor), Rust 1.94 or newer, a Steam client.
+
+1. **Install the GodotSteam plugin.** It is not kept in this repository.
+   - Download the GDExtension plugin, version 4.24 or newer, from the
+     [GodotSteam releases](https://codeberg.org/godotsteam/godotsteam/releases)
+     (the release tagged `v4.24-gde`, file `godotsteam-4.24-gdextension-plugin-4.4.zip`).
+     It is also available in the editor's Asset Library as "GodotSteam GDExtension 4.4+".
+   - Unpack it into `./godot`, so that `./godot/addons/godotsteam/godotsteam.gdextension` exists.
+   - Nothing needs to be enabled in Project Settings; the extension is picked up on its own.
+     The "GodotSteam GDExtension Updater" editor plugin that comes with it is optional.
+2. **Build the Rust library:** `cd rust && cargo build`.
+   (On Windows, either build with `--target x86_64-pc-windows-msvc` or change the `windows.*.x86_64` lines in
+   `./godot/Spacers.gdextension` to point at your `spacers.dll`.)
+3. **Open the project:** run the Godot editor and import `./godot`. If the editor was already open while
+   installing the plugin or building, reload the project.
+4. **Start Steam** and log in before running the game; it quits at startup if Steam is not available.
+
+To check the setup without Steam, run from the repository root:
+
+```sh
+godot --headless --path godot -s "$PWD/tools/check_godot.gd"
+```
+
+Every line should read `CHECK ok`. Messages about Steam not being initialized are expected here.

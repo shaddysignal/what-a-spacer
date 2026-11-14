@@ -24,3 +24,9 @@ godot/*.translation
 godot/.mono/
 godot/data_*/
 godot/mono_crash.*.json
+
+# Reference material (third-party, not for redistribution)
+doc/*.pdf
+
+# GodotSteam GDExtension plugin (third-party binaries; install it per README)
+godot/addons/godotsteam/
