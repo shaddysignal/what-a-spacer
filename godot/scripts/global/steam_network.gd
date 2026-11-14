@@ -7,7 +7,9 @@ signal lobby_leave
 
 @onready var log_ref = Log.create("Trace", get_path())
 
-var peer: MultiplayerPeer
+var peer: SteamMultiplayerPeer
+# main scene asked for the peer to be attached to the tree; it may not exist yet (lobby join is async)
+var _tree_wants_peer: bool = false
 
 var lobby_data
 var lobby_id: int = 0
@@ -15,17 +17,25 @@ var lobby_members: Array = []
 var lobby_members_max: int = 10
 var lobby_vote_kick: bool = false
 
-func _init_peer() -> void:
+# GodotSteam 4.17+: the peer no longer creates/joins lobbies itself. The lobby is made with
+# Steam.createLobby / Steam.joinLobby, and once we are in it the peer is bound to it here.
+func _init_peer(this_lobby_id: int) -> void:
     peer = SteamMultiplayerPeer.new()
 
-    # GodotSteam peer
-    peer.lobby_created.connect(_on_lobby_created) # after create request
-    peer.lobby_data_update.connect(_on_lobby_data_update) # presumably metadata update
-    # TODO: signal not fired ever?
-    peer.lobby_joined.connect(func(_this_lobby_id: int, _permissions: int, _locked: bool, _response: int): log_ref.trace("lobby_joined: signal from peer"))
-    # TODO: signal not fired ever?
-    peer.lobby_chat_update.connect(func(_lobby_id: int, _changed_id: int, _making_change_id: int, _chat_state: int): log_ref.trace("lobby_chat_update: signal from peer")) # some changes to members happen
-    # end
+    var is_host: bool = Steam.getLobbyOwner(this_lobby_id) == SteamState.steam_id
+    var result: Error
+    if is_host:
+        result = peer.host_with_lobby(this_lobby_id)
+    else:
+        result = peer.connect_to_lobby(this_lobby_id)
+
+    if result != OK:
+        # TODO: show error, return to menu
+        log_ref.error("Could not %s lobby %s with multiplayer peer: %s" % ["host" if is_host else "connect to", this_lobby_id, error_string(result)])
+        return
+
+    log_ref.trace("Multiplayer peer ready for lobby %s as %s" % [this_lobby_id, "host" if is_host else "client"])
+    _attach_peer()
 
 # TODO: sometimes network init seems to slow, so fast connect may brake stuff
 func _ready() -> void:
@@ -39,6 +49,8 @@ func _ready() -> void:
     Steam.persona_state_change.connect(_on_persona_change) # some changes to a player
     Steam.join_requested.connect(_on_lobby_join_requested) # request to join from outside
 
+    Steam.lobby_created.connect(_on_lobby_created) # after create request
+    Steam.lobby_data_update.connect(_on_lobby_data_update) # presumably metadata update
     Steam.lobby_chat_update.connect(_on_lobby_chat_update)
     Steam.lobby_joined.connect(_on_lobby_joined)
 
@@ -106,6 +118,7 @@ func _on_lobby_joined(this_lobby_id: int, _permissions: int, _locked: bool, resp
     if response == Steam.CHAT_ROOM_ENTER_RESPONSE_SUCCESS:
         lobby_id = this_lobby_id
         populate_lobby_members()
+        _init_peer(this_lobby_id)
 
         lobby_ready.emit() # signal when to move from waiting to main ???
     else:
@@ -157,25 +170,32 @@ func populate_lobby_members() -> void:
 func create_lobby(type: Steam.LobbyType, max_members: int):
     log_ref.trace("Attempting to create lobby (%s, %s)" % [type, max_members])
 
-    _init_peer()
-    peer.create_lobby(type, max_members)
+    Steam.createLobby(type, max_members)
 
 func join_lobby_request(this_lobby_id: int) -> void:
     log_ref.trace("Attempting to join lobby %s" % this_lobby_id)
     lobby_members.clear()
 
-    _init_peer()
-    peer.connect_lobby(this_lobby_id)
+    Steam.joinLobby(this_lobby_id)
 
+# Called by the main scene once it is in the tree, so that nothing is replicated before it exists.
 func tree_multiplayer_peer_setup():
-    get_tree().root.multiplayer.multiplayer_peer = peer
+    _tree_wants_peer = true
+    _attach_peer()
+
+func _attach_peer() -> void:
+    if _tree_wants_peer and peer != null:
+        get_tree().root.multiplayer.multiplayer_peer = peer
 
 func leave_lobby() -> void:
     if lobby_id != 0:
         log_ref.trace("Attempting to leave current lobby %s" % lobby_id)
 
         # TODO: clean peer packets?
-        peer.close()
+        if peer != null:
+            peer.close()
+            peer = null
+        _tree_wants_peer = false
         Steam.leaveLobby(lobby_id)
         get_tree().root.multiplayer.multiplayer_peer = null
 

@@ -11,12 +11,6 @@ func _ready() -> void:
     
     SteamNetwork.tree_multiplayer_peer_setup()
 
-    if multiplayer.is_server():
-        multiplayer.peer_disconnected.connect(_on_peer_disconnect)
-    else:
-        multiplayer.server_disconnected.connect(_on_server_disconnect) # Never called?
-        multiplayer.peer_disconnected.connect(func(id: int): if id == 1: _on_server_disconnect())
-
     get_tree().current_scene.loading_done.connect(_on_scene_ready)
 
 func _on_player_spawned(p: Player):
@@ -26,6 +20,13 @@ func _on_player_spawned(p: Player):
 
 func _on_scene_ready():
     ui_layer.visible = true
+
+    # Only here is the peer guaranteed to be attached (lobby join is async), so is_server() is meaningful
+    if multiplayer.is_server():
+        multiplayer.peer_disconnected.connect(_on_peer_disconnect)
+    else:
+        multiplayer.server_disconnected.connect(_on_server_disconnect) # Never called?
+        multiplayer.peer_disconnected.connect(func(id: int): if id == 1: _on_server_disconnect())
 
     # TODO maybe alright, seem too much though
     if multiplayer.is_server():

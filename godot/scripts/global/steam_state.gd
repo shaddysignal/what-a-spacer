@@ -22,15 +22,16 @@ func _process(_delta: float) -> void:
 
 
 func initialize_steam() -> void:
-    var initialize_response: Dictionary = Steam.steamInitEx(true, steam_app_id)
+    var initialize_response: Dictionary = Steam.steamInitEx(steam_app_id, false) # callbacks are run manually in _process
     log_ref.info("Did Steam initialize?: %s" % initialize_response)
 
     if initialize_response['status'] > 0:
         log_ref.error("Failed to initialize Steam. Shutting down. %s" % initialize_response)
         get_tree().quit()
+        return
 
     # Gather additional data
-    is_on_steam_deck = Steam.isSteamRunningOnSteamDeck()
+    is_on_steam_deck = OS.has_feature("steamdeck") # Steam.isSteamRunningOnSteamDeck() is gone in GodotSteam 4.24
     is_online = Steam.loggedOn()
     is_owned = Steam.isSubscribed()
     steam_id = Steam.getSteamID()

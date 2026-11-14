@@ -1,9 +1,8 @@
 use crate::logging::Level;
 use crate::logging::Log;
-use godot::classes::{CharacterBody2D, ICharacterBody2D, InputEvent, NavigationAgent2D};
+use godot::classes::{Camera2D, CharacterBody2D, ICharacterBody2D, InputEvent, NavigationAgent2D};
 use godot::obj::{OnReady, WithBaseField};
-use godot::prelude::{godot_api, Base, Camera2D, Gd, GodotClass, Vector2};
-use std::convert::Into;
+use godot::prelude::{godot_api, Base, Gd, GodotClass, Vector2};
 
 #[derive(GodotClass)]
 #[class(init, base=CharacterBody2D)]
@@ -53,7 +52,7 @@ impl ICharacterBody2D for Player {
     }
     
     fn unhandled_input(&mut self, event: Gd<InputEvent>) {
-        if event.is_action_pressed("ui_mouse".into()) && self.base().is_multiplayer_authority() {
+        if event.is_action_pressed("ui_mouse") && self.base().is_multiplayer_authority() {
             let click_position = self.base().get_global_mouse_position();
             self.set_movement_target(click_position);
             // self.base_mut().rpc("set_movement_target".into(), &[click_position.to_variant()]);
