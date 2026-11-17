@@ -126,7 +126,7 @@ build a dedicated/central server now.
 |---|---|---|
 | Cost and operations | None; Steam relay is free | Servers to pay for and run, or player-run servers |
 | Cheating by clients | Preventable when the host validates every request | Same |
-| Cheating by the host | Not preventable — the host holds all state, including other players' hidden information | Prevented; no player holds the truth |
+| Cheating by the host | Not preventable — the host holds all state, including other players' hidden information, and runs the threat's AI (it could steer or spare creatures) | Prevented; no player holds the truth |
 | Host leaves | Session ends (no host migration) | Unaffected |
 | IP exposure / DoS | Hidden behind Steam relay | The server is the target |
 | Effort | Already working | Headless build of game + Rust library, deployment, Steam game-server auth, matchmaking (GodotSteam Server) |

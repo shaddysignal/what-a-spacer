@@ -1,15 +1,17 @@
 # Roadmap
 
-Proposed order of work, written during the 2026-11-14 review. M0–M1 follow directly from the code; M2 onward
-depends on answers in `doc/GAME_DESIGN.md` and is a sketch for the owner to reshape.
+Order of work. M0 was written during the 2026-11-14 review and follows directly from the code.
 
 Tick items as they land (`- [x]`) and link the commit. Issue numbers refer to `doc/PROGRESS.md`.
+
+M1–M3 below are the phases A–G of `doc/design/ADAPTATION_PLAN.md` §6, approved by the owner on 2026-11-15
+(thin slice first). Design decisions behind them: `doc/GAME_DESIGN.md` → Decisions.
 
 ## M0 — Solid ground (no new features)
 
 - [ ] Fix log level filtering and the `static mut` (issues 1, 2); add unit tests for `Level` ordering/filter
-- [ ] Secure and bound spawning (issues 3, 4): sender-id check, one player per peer, no infinite pod wait,
-      reconcile lobby size with pod count
+- [ ] Secure and bound spawning (issues 3, 4): sender-id check, one player per peer, no infinite pod wait
+      (queue for a pod; pods free up when the occupant leaves), lobby limit taken from the ship, not the pod count
 - [ ] Error paths back to the menu with a message: lobby create/join failure, connection failure, loading
       timeout (issues 5, 6, 7) — `popup.tscn` is the natural place for the message
 - [ ] Delete or finish dead code (issue 13); remove scene placeholders (issue 14)
@@ -23,27 +25,39 @@ Tick items as they land (`- [x]`) and link the commit. Issue numbers refer to `d
       CI has Godot and the addon)
 - [ ] Verify the whole current flow in-game with host + one client and record it in the log
 
-## M1 — Ship as a system
+## M1 — Ship and first scare (phases A–B)
 
-- [ ] Decide ship layout approach: polygons vs hex `TileMapLayer` (design Q5)
-- [ ] Room as a first-class Rust type (id, name, function, state), with nodes knowing which room they are in
-- [ ] Door state owned by the server (open/closed/locked), replicated; door control console can lock/unlock
-- [ ] Interaction primitive: walk to a thing, use it (server-validated request)
-- [ ] HUD basics: who is aboard, where am I, simple notifications via `SignalBus.game_message`
+- [x] Decide ship layout approach — decided 2026-11-15: authored templates, free space with rooms and
+      corridors, several decks possible, mod-friendly
+- [ ] **A — Ship template and model.** `ShipTemplate`, `ShipGraph` (rooms, corridors, decks, links), `RoomState`,
+  `LinkState` (door, trace), RNG wrappers; area nodes reporting occupancy to a server-side `Ship` node;
+  server-owned doors and the door console; one `request_interact` RPC as the interaction entry point; template
+  id in lobby data; player cap from the template; lobby closes when the session starts. *Done when* host and
+  client agree on doors and occupancy.
+- [ ] **B — Thin slice: noise and one creature.** Noise emission from walking/sneaking, decay, traces, arrival near
+  the player, one creature tier with host AI that hunts and persists, the simplest possible harm (hit → down)
+  and return through a pod. No items, no hazards. **Purpose: find out early whether real-time noise feels
+  right; calibrate §5 here.** Includes the first version of the balance simulator (below).
+- [ ] Balance simulator: headless runner over the Rust rules with scripted/random policies and seeds
+- [ ] Remove the superseded hex map scene and tile set
 
-## M2 — Core loop (needs design Q1–Q3, Q6)
+## M2 — Core loop (phases C–E)
 
-- [ ] Session state machine on the server: lobby → briefing → play → end, replicated to clients
-- [ ] Player state: health/condition, inventory
-- [ ] Items and room actions (repair, search, …)
-- [ ] The threat: spawn rules, movement, encounters — host-simulated
-- [ ] Win/lose conditions and end screen
+- [ ] **C — Time and hazards.** Session state machine (lobby → briefing → play → last stand → resolution), session
+  clock, timed interruptible actions, fire and faults caused by misses, ship loss, known-type / unknown-status
+  map with per-player memory, HUD.
+- [ ] **D — Crew and items.** Wounds, pack and hands, item data, search, use, drop, give, craft, weapons with
+  miss effects by type; room functions that need no threat.
+- [ ] **E — The full threat.** Threat pool and its timer, tiers per template and level, ducts, lair (clutch and
+  apex), strain, infection and scans; revisit phase B's numbers now that wounds and items exist.
 
-## M3 — Semi-co-op layer (needs design Q2)
+## M3 — Ends, goals, depth (phases F–G)
 
-- [ ] Objectives (shared and/or private), dealt by the server, hidden from other clients
-- [ ] Ship-wide events and escalating failures
-- [ ] Late join / reconnect policy
+- [ ] **F — Ends and goals.** Pods (save, place body, activate), lifeboats, course, comms and the message, scuttle,
+  the last stand, landing states and staged resolution; goals dealt per peer for both modes.
+- [ ] **G — Depth.** Roles and abilities, lab and weaknesses, remaining room functions, a second ship template
+  (multi-deck), then mod loading.
+- [ ] Reconnect policy (joining a session in progress is prohibited)
 
 ## M4 — Presentation and release prep
 
