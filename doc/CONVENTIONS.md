@@ -81,6 +81,8 @@ text, art, or scenarios from an existing game. Reference material (e.g. rulebook
 
 ## Commits and docs
 
-- Small commits, imperative subject, one concern each.
+- One commit per logical unit: everything that belongs to one change goes together (code, scenes, docs),
+  whatever the file types. Do not split by file type or directory, and do not mix unrelated changes.
+- Message: a compact, imperative first line, a blank line, then a description of what the commit contains.
 - Behaviour change ⇒ update `doc/PROGRESS.md` (log + known issues) and `doc/ROADMAP.md` in the same commit;
   structural change ⇒ also `doc/ARCHITECTURE.md`. Design decisions ⇒ `doc/GAME_DESIGN.md`.
