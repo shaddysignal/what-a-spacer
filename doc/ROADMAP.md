@@ -9,36 +9,44 @@ M1–M3 below are the phases A–G of `doc/design/ADAPTATION_PLAN.md` §6, appro
 
 ## M0 — Solid ground (no new features)
 
-- [ ] Fix log level filtering and the `static mut` (issues 1, 2); add unit tests for `Level` ordering/filter
-- [ ] Secure and bound spawning (issues 3, 4): sender-id check, one player per peer, no infinite pod wait
+- [x] Fix log level filtering and the `static mut` (issues 1, 2); add unit tests for `Level` ordering/filter
+- [x] Secure and bound spawning (issues 3, 4): sender-id check, one player per peer, no infinite pod wait
       (queue for a pod; pods free up when the occupant leaves), lobby limit taken from the ship, not the pod count
-- [ ] Error paths back to the menu with a message: lobby create/join failure, connection failure, loading
-      timeout (issues 5, 6, 7) — `popup.tscn` is the natural place for the message
+- [ ] Error paths back to the menu with a message. Done 2026-11-18: port busy, connection failed, refused by
+      the host, Steam lobby create/join failure (`SteamNetwork.fail`, shown under the menu buttons; the two
+      Steam ones are unplayed). Left: a timeout or cancel on the loading screen (issue 7)
 - [ ] Delete or finish dead code (issue 13); remove scene placeholders (issue 14)
 - [x] Update dependencies: gdext `master` git pin → crates.io `godot` 0.5.5 with `api-4-7`; `chrono` 0.4.45
       (issue 11) — not yet loaded in the editor
 - [x] Godot 4.7.2 + GodotSteam 4.24 GDExtension set up (owner); project converted; scripts ported to the new
       GodotSteam API; headless load check added (`tools/check_godot.gd`)
 - [x] Host smoke test on the new stack — automated in `tools/smoke_host.gd`, passes with Steam running
-- [ ] Two-peer test with a second Steam account (`run-game` skill): the client join path is still unplayed
+- [ ] Two-peer test with a second Steam account (`run-game` skill): the Steam join itself is still unplayed
+      (everything after the transport runs in `tools/smoke_dev.sh`)
 - [ ] CI: `cargo check --tests`, `cargo test`, `cargo clippy` on push (the headless load check could join once
       CI has Godot and the addon)
-- [ ] Verify the whole current flow in-game with host + one client and record it in the log
+- [x] Verify the whole current flow in-game with host + one client and record it in the log — automated:
+      `tools/smoke_dev.sh` plays both windows from menu to exit through input events (dev mode; the Steam
+      join is the item above)
 
 ## M1 — Ship and first scare (phases A–B)
 
 - [x] Decide ship layout approach — decided 2026-11-15: authored templates, free space with rooms and
       corridors, several decks possible, mod-friendly
-- [ ] **A — Ship template and model.** `ShipTemplate`, `ShipGraph` (rooms, corridors, decks, links), `RoomState`,
+- [x] **A — Ship template and model.** `ShipTemplate`, `ShipGraph` (rooms, corridors, decks, links), `RoomState`,
   `LinkState` (door, trace), RNG wrappers; area nodes reporting occupancy to a server-side `Ship` node;
   server-owned doors and the door console; one `request_interact` RPC as the interaction entry point; template
   id in lobby data; player cap from the template; lobby closes when the session starts. *Done when* host and
-  client agree on doors and occupancy.
-- [ ] **B — Thin slice: noise and one creature.** Noise emission from walking/sneaking, decay, traces, arrival near
+  client agree on doors and occupancy. *Built 2026-11-18;* occupancy is by outline test in Rust, not area
+  nodes; no content hash in the lobby data yet.
+- [x] **B — Thin slice: noise and one creature.** Noise emission from walking/sneaking, decay, traces, arrival near
   the player, one creature tier with host AI that hunts and persists, the simplest possible harm (hit → down)
   and return through a pod. No items, no hazards. **Purpose: find out early whether real-time noise feels
-  right; calibrate §5 here.** Includes the first version of the balance simulator (below).
-- [ ] Balance simulator: headless runner over the Rust rules with scripted/random policies and seeds
+  right; calibrate §5 here.** Includes the first version of the balance simulator (below). *Built
+  2026-11-18, calibrated once by simulator;* **play it with people before going on** (issues 18–22).
+- [x] Balance simulator: headless runner over the Rust rules with scripted/random policies and seeds —
+      first version, `cargo run --bin sim`
+- [ ] Template #1 needs a second route between rooms: corridors, or a new map (issue 18)
 - [ ] Remove the superseded hex map scene and tile set
 
 ## M2 — Core loop (phases C–E)
@@ -73,7 +81,6 @@ Ideas not yet placed in a milestone. Add freely; move up when they become real.
 - Rust port of the loading scene (abandoned attempt in `rust/src/loading_scene.rs`)
 - Engine-level tests (gdext `itest`-style or a headless Godot scene runner) once a plain Godot build can load
   the project without Steam
-- A no-Steam dev mode (ENet peer) so the game can be launched and played without a Steam client, e.g. by agents
 - Dedicated / central server (GodotSteam Server) — deferred by decision 2026-11-15; revisit triggers are in
   `doc/ARCHITECTURE.md` → "Decision: listen server". Cheaper steps first: host migration, invite-only lobbies,
   vote-kick

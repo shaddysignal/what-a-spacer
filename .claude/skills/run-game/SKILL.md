@@ -16,7 +16,8 @@ description: How to check, launch and manually test the Spacers game (Godot 4.7.
    at startup and quits the game if it fails. Multiplayer needs a second Steam account.
 
 Agent sessions have 1–3; 4 only when the owner has started Steam on this machine (`pgrep -x steam`). Without
-Steam, run the load check; with it, also the host smoke test. Two-peer play always goes to humans as a test plan.
+Steam, run the load check and the dev-mode two-peer test; with it, also the host smoke test. Two-peer play over
+Steam, and anything visual, always goes to humans as a test plan.
 
 ## Headless load check (no Steam needed)
 
@@ -95,7 +96,38 @@ Main scene is `res://scenes/main_menu.tscn`. Logs go to the Godot output and, si
 5. **Leave** → back to main menu. **Create** again works (lobby id was reset).
 6. Close the window → the game leaves the lobby and exits.
 
-## Two-peer test (needed for any netcode change)
+## Two peers without Steam (dev mode)
+
+Dev mode replaces the Steam transport with ENet, so host and client run on one machine with no Steam client:
+
+```sh
+tools/smoke_dev.sh                                  # two windows played start to exit; ends with "SMOKE ALL PASS"
+SMOKE_SHOW=1 tools/smoke_dev.sh                     # the same inside one visible window (Xephyr), to watch it
+godot --path godot -- --dev                         # a window with the usual menu: Create hosts, Search + Connect joins
+godot --path godot -- --dev-host                    # the same, pressing Create for you (optional =PORT, default 24565)
+godot --path godot -- --dev-join                    # the same, pressing Search + Connect (optional =ADDRESS[:PORT])
+```
+
+`tools/smoke_dev.sh` is the full-path test. It takes about two minutes and runs two game windows on a virtual
+display (Xvfb), so nothing appears on the desktop and both windows are always drawn. Each window is played
+from the first menu to the exit button **through mouse and keyboard events only**: Create / Search + Connect,
+chat, Wake the crew, walking through doors by clicking, the door console (E, lock, unlock), sneaking (Shift),
+noise leaving a trace and bringing a creature, going down, carrying (E) and reviving in a pod, the whole crew
+down, Leave, a refused late join, Exit / Quit. It fails on any failed expectation, on a window that did not
+leave through the game's own exit button, and on **any** error or warning line in either log other than the
+two it provokes on purpose. Logs and a screenshot of every stage are in `$TMPDIR/spacers-smoke/` — look at
+the pictures before saying something works on screen.
+
+The few things it does not do through input are marked `(hook)` or `(hostile)` in `tools/smoke_dev.gd`: the
+host forces or silences the noise rules and adds or clears a creature with `Ship.debug_*` so that chance
+cannot reorder the script, and one cheating request is sent directly.
+
+Rules for changing the game:
+- A feature is not done until `tools/smoke_dev.gd` plays it through input. Do not call game functions from the
+  test to make something happen; if the test cannot do it with a click or a key, neither can a player.
+- Run it for any change to scripts, scenes, netcode or rules. It does not cover the Steam lobby and join.
+
+## Two-peer test over Steam (needed when the Steam lobby or join flow changes)
 
 Plan for two Steam accounts — usually two machines, each with Godot 4.7.2 and the same build of the
 Rust library. Steam identifies peers by account, so two instances under one account are not a valid test.

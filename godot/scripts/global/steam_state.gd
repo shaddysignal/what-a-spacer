@@ -14,6 +14,12 @@ func _init() -> void:
     pass
     
 func _ready() -> void:
+    if Global.is_dev():
+        # Dev mode: no Steam at all (see global.gd). The transport is ENet, set up by SteamNetwork.
+        steam_username = "dev-%s" % OS.get_process_id()
+        log_ref.info("Dev mode (%s): Steam is not initialised" % (Global.dev_role if Global.dev_role != "" else "menu"))
+        set_process(false)
+        return
     initialize_steam()
 
 

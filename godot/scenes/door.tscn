@@ -36,6 +36,3 @@ polygon = PackedVector2Array(0, 10, 50, 10, 50, 0, 0, 0)
 [node name="DoorCollision" type="CollisionPolygon2D" parent="DoorPath/DoorPosition/DoorBody"]
 position = Vector2(-25, -5)
 polygon = PackedVector2Array(0, 0, 0, 10, 50, 10, 50, 0)
-
-[connection signal="body_entered" from="DetectionArea" to="." method="area_entered"]
-[connection signal="body_exited" from="DetectionArea" to="." method="area_exited"]

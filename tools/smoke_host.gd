@@ -1,10 +1,11 @@
 extends SceneTree
 # Host-only smoke test, no window needed. Needs a running, logged-in Steam client.
-# Drives the real scenes: main menu -> Create -> loading screen -> ship -> spawn -> move -> lobby list -> Leave.
+# Drives the real scenes: main menu -> Create -> loading screen -> ship -> spawn -> start session -> move -> lobby list -> Leave.
 # It creates a real public lobby on Steam for a few seconds under the logged-in account.
 # Run from the repo root:  godot --headless --path godot -s "$PWD/tools/smoke_host.gd" 2>&1 | grep SMOKE
 # Last line is "SMOKE PASS" or "SMOKE FAIL: ..."; exit code 0 / 1.
-# A second peer cannot be simulated here: joining needs another Steam account.
+# A second peer cannot be simulated here: joining over Steam needs another Steam account.
+# For host + client without Steam see tools/smoke_dev.sh.
 
 var _lobbies: Array = []
 var _lobbies_answered: bool = false
@@ -62,6 +63,12 @@ func _run() -> void:
 	if players.size() > 0:
 		var p = players[0]
 		print("SMOKE player authority=%s camera_current=%s" % [p.get_multiplayer_authority(), p.get_node("Camera2D").is_current()])
+		# the crew sleeps until the host starts the session
+		var ship = current_scene.get_node("ShipModel")
+		_expect(ship.get_session() == 0 and not p.is_awake(), "asleep before the session starts")
+		ship.start_session()
+		await _wait(0.3)
+		_expect(ship.get_session() == 1 and p.is_awake(), "session started, player awake")
 		var start: Vector2 = p.global_position
 		p.set_movement_target(start + Vector2(60, 0))
 		await _wait(2.0)

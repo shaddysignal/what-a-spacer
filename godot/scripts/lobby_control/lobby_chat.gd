@@ -6,16 +6,23 @@ extends VBoxContainer
 
 @onready var log_ref = Log.create("Trace", get_path())
 
-var chat_item = preload("res://scenes/chat_item.tscn")
+# load(), not preload(): a preload in a script that the loading screen loads on a thread leaves
+# two engine objects behind at exit ("ObjectDB instances were leaked")
+var chat_item: PackedScene = load("res://scenes/chat_item.tscn")
 
 const tag = "[%s]: "
 
 func _ready() -> void:
+    # the scene keeps sample rows for the editor; they are not messages
+    Global.queue_free_children(chat_box)
     SignalBus.game_message.connect(_on_game_message)
     Steam.lobby_message.connect(_on_chat_message)
 
 func _on_input_edit_text_submitted(message_text: String) -> void:
-    if message_text.length() > 0:
+    if message_text.length() > 0 and SteamNetwork.dev_session:
+        # Dev mode has no Steam lobby chat: show the line locally only
+        _on_game_message(SteamState.steam_username, message_text)
+    elif message_text.length() > 0:
         var was_sent: bool = Steam.sendLobbyChatMsg(SteamNetwork.lobby_id, message_text)
 
         if not was_sent:

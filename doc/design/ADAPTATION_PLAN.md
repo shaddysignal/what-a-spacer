@@ -169,6 +169,14 @@ longer than 15 × T by decision, so session-paced quantities scale with session 
 | Ship size | 21 rooms (5 fixed, 11 always present, 5 drawn from 9) | template #1 has 8; grow toward ~16–20 |
 | Players / roles | 1–5 / 6 | per template; per-player terms above scale |
 
+**First measurement (2026-11-18, `cargo run --bin sim`, courier, 45 min).** With the baseline above (a check
+on every entry) the first creature came aboard after about 35 seconds, because the ship has 8 rooms and four
+of them have a single door. The prototype therefore starts from: walking makes a check with probability 0.3,
+sneaking 0.08, and a trace lasts 60 s — first creature after roughly 2–4 minutes of walking, about 20 when
+sneaking. The simulator also shows a shape problem, not a number problem: a crew that never stops walking is
+never caught, and a sneaking crew is, because a creature is slower than a walker and faster than a sneaker.
+Both need play by people; values live in `rust/src/rules/noise.rs` and `creature.rs`.
+
 Not in the rulebook text (printed on cards, dice or the board), so Spacers needs its own first guesses: hit
 chances per weapon and tier, creature toughness ranges, infection odds, scuttle length, creature attack effects,
 event frequencies.

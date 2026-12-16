@@ -68,9 +68,15 @@ func _on_wait_state():
 func _on_done_state():
     log_ref.trace("loading screen done with %s" % target_scene_path)
     loading_done.emit()
+    set_process(false)
 
     get_tree().current_scene.queue_free()
     get_tree().current_scene = target_scene_node
+
+# Abandoned before it finished (e.g. the connection failed): the half-entered scene goes too.
+func _exit_tree() -> void:
+    if current_state != State.DONE and target_scene_node != null and is_instance_valid(target_scene_node):
+        target_scene_node.queue_free()
 
 func _on_signal_reached():
     signal_reached = true

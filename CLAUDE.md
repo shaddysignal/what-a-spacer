@@ -4,11 +4,13 @@ Co-op multiplayer spaceship game (2D, top-down). Godot 4.7 project in `godot/`, 
 (godot-rust/gdext) in `rust/`, loaded as a GDExtension. Networking is Steam lobbies + `SteamMultiplayerPeer`
 (GodotSteam 4.24 GDExtension in `godot/addons/godotsteam/`), on a stock Godot 4.7.2 editor with Steam running.
 
-Status: early prototype (lobby, chat, spawn in a ship, click-to-move, automatic doors). See `doc/PROGRESS.md`.
+Status: early prototype (lobby, chat, ship model, host-owned doors, noise and one creature, down and revive).
+See `doc/PROGRESS.md`.
 
 ## Layout
 
-- `rust/src/` — GDExtension crate `spacers` (`Player`, `Door`, `Log`). One file per Godot class, registered in `lib.rs`.
+- `rust/src/` — GDExtension crate `spacers` (`Player`, `Door`, `Room`, `Ship`, `Creature`, `Log`). One file per Godot
+  class, registered in `lib.rs`. `rust/src/rules/` holds the game rules as plain Rust (no `Gd<>`), unit-tested.
 - `godot/scenes/`, `godot/scripts/` — scenes and GDScript glue (autoloads in `scripts/global/`, UI, lobby, spawning).
 - `godot/scripts/rustified/` — old GDScript versions of nodes already ported to Rust. Reference only, not attached to any scene.
 - `godot/Spacers.gdextension` — points Godot at `rust/target/{debug,release}/libspacers.*`.
@@ -22,6 +24,7 @@ Run from `rust/`:
 cargo build            # debug lib; Godot hot-reloads it (reloadable = true)
 cargo check --tests    # fast type-check
 cargo test             # unit tests (pure Rust only; no engine available)
+cargo run --bin sim    # balance simulator: many abstract sessions on the rules, prints averages
 ```
 
 From the repo root, load every script and scene headless (no Steam needed; catches parse errors, missing
@@ -38,8 +41,21 @@ seconds; ends with `SMOKE PASS` / `SMOKE FAIL`):
 godot --headless --path godot -s "$PWD/tools/smoke_host.gd" 2>&1 | grep SMOKE
 ```
 
-Neither covers a second player joining (needs another Steam account) or anything visual. Say exactly which
-checks you ran.
+Without Steam, host and client can run on one machine in dev mode (ENet): `godot --path godot -- --dev-host`
+and `godot --path godot -- --dev-join` (or `-- --dev` and use the menu).
+
+The full-path test plays two game windows from the first menu to the exit button through mouse and keyboard
+events only, on a virtual display (needs `Xvfb`; about 80 s). It ends with `SMOKE ALL PASS` and fails on any
+error or warning line in the logs. Screenshots of every stage land in `$TMPDIR/spacers-smoke/`:
+
+```sh
+tools/smoke_dev.sh                # SMOKE_SHOW=1 tools/smoke_dev.sh to watch it (needs Xephyr)
+```
+
+A feature is not done until `tools/smoke_dev.gd` plays it through input: the test may not call game functions
+to make something happen (see the `run-game` skill). None of these checks covers a join over Steam (needs
+another Steam account). Say exactly which checks you ran. After adding a script with `class_name`, run `godot --headless --path godot --import` once, or
+headless runs will not know the class.
 
 ## Rules that are easy to get wrong
 
@@ -49,7 +65,10 @@ checks you ran.
 - gdext is the crates.io `godot` 0.5 release built with `api-4-7` (needs Godot 4.7+). Don't raise the API level
   or bump the minor version as a side effect of other work — gdext minors break API.
 - Peer id 1 is the lobby host/server. Spawning goes through `PlayerSpawner` (`MultiplayerSpawner`) on the server;
-  players have client authority over their own `Player` node.
+  players have client authority over their own `Player` node. Everything else about the ship is decided by the
+  host in `Ship` and sent out; players ask through `Ship.request_interact`.
+- In `main.tscn` a room's node name is its place key: doors (`place_a`/`place_b`) and `rules/fixtures.rs` refer
+  to it. Renaming a room means changing those too.
 - `.tscn`/`.tres`/`.import`/`project.godot` are editor-owned. Make minimal, targeted text edits; never reformat them.
 - The game takes its *genre and mechanics* inspiration from semi-co-op spaceship survival board games.
   Keep all names, characters, text, art and scenarios original — see `doc/GAME_DESIGN.md`.

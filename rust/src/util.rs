@@ -3,7 +3,7 @@ macro_rules! ordered_string_enum {
     (enum $name:ident default $default:ident {
         $($variant:ident = $val:expr),*
     }) => {
-        #[derive(GodotConvert, Debug, Ord, Eq, PartialOrd, PartialEq)]
+        #[derive(GodotConvert, Debug, Clone, Copy, Ord, Eq, PartialOrd, PartialEq)]
         #[godot(via = GString)]
         pub enum $name {
             $($variant),*

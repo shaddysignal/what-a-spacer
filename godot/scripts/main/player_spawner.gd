@@ -1,6 +1,8 @@
 extends MultiplayerSpawner
 
-const character_scene = preload("res://scenes/character_body.tscn")
+# load(), not preload(): a preload in a script that the loading screen loads on a thread leaves
+# two engine objects behind at exit ("ObjectDB instances were leaked")
+var character_scene: PackedScene = load("res://scenes/character_body.tscn")
 
 @onready var log_ref = Log.create("Trace", get_path())
 

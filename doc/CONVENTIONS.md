@@ -73,6 +73,10 @@ the cleanup in `doc/PROGRESS.md` rather than doing drive-by rewrites.
   five "keep a later move cheap" rules: server decides, rules in UI-free Rust, host-is-a-player kept isolated,
   Steam only behind `SteamNetwork`/`SteamState`, hidden information sent only to its owner.
 - Test with at least host + one client. Both need different Steam accounts; say plainly when this was not done.
+- `tools/smoke_dev.sh` is the two-peer test without Steam. It plays the game through input events only, from
+  the menu to the exit button. A new or changed feature gets its steps there, acted by clicks and keys and
+  checked by what the state and the screen say; `Ship.debug_*` hooks are only for taking chance out of the
+  script, and each use is marked `(hook)`.
 
 ## Game content
 
